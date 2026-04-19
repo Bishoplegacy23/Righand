@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>RigHand AI</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Barlow:ital,wght@0,400;0,500;0,600;0,700;1,400&family=Barlow+Condensed:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+
+  :root {
+    --black: #0a0a0a;
+    --deep: #111111;
+    --orange: #FF6B00;
+    --orange-hot: #FF8C00;
+    --chrome: #C8CDD4;
+    --chrome-light: #E8ECF0;
+    --chrome-dim: #7a8290;
+    --white: #F5F5F5;
+  }
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  body { background: var(--black); color: var(--white); font-family: 'Barlow', sans-serif; overflow-x: hidden; }
+  body::before {
+    content: ''; position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 1000; opacity: 0.4;
+  }
+  .hero { min-height: 100vh; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+  .road-bg { position: absolute; inset: 0; background: linear-gradient(180deg, #0a0a0a 0%, #0d0d0d 40%, #141414 70%, #1a1a1a 100%); z-index: 0; }
+  .road-bg::after {
+    content: ''; position: absolute; bottom: 0; left: 50%; transform: translateX(-50%);
+    width: 0; height: 0; border-left: 60vw solid transparent; border-right: 60vw solid transparent;
+    border-bottom: 55vh solid rgba(255,107,0,0.04); pointer-events: none;
+  }
+  .scanlines { position: absolute; inset: 0; background: repeating-linear-gradient(0deg, transparent, transparent 3px, rgba(255,255,255,0.012) 3px, rgba(255,255,255,0.012) 4px); z-index: 1; pointer-events: none; }
+  .glow-bottom { position: absolute; bottom: -100px; left: 50%; transform: translateX(-50%); width: 700px; height: 400px; background: radial-gradient(ellipse, rgba(255,107,0,0.18) 0%, transparent 70%); z-index: 1; pointer-events: none; }
+  nav { position: relative; z-index: 10; display: flex; align-items: center; justify-content: space-between; padding: 28px 48px; border-bottom: 1px solid rgba(200,205,212,0.08); animation: fadeDown 0.8s ease both; }
+  .logo-mark { display: flex; align-items: center; gap: 12px; }
+  .logo-icon { width: 44px; height: 44px; }
+  .logo-text { font-family: 'Bebas Neue', sans-serif; font-size: 1.9rem; letter-spacing: 0.08em; color: var(--white); line-height: 1; }
+  .logo-text span { color: var(--orange); }
+  .nav-badge { font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; color: var(--orange); border: 1px solid var(--orange); padding: 5px 12px; border-radius: 2px; }
+  .hero-content { position: relative; z-index: 10; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 60px 24px 80px; }
+  .eyebrow { font-family: 'Barlow Condensed', sans-serif; font-size: 0.8rem; font-weight: 700; letter-spacing: 0.35em; text-transform: uppercase; color: var(--orange); margin-bottom: 24px; display: flex; align-items: center; gap: 12px; animation: fadeUp 0.9s 0.2s ease both; }
+  .eyebrow::before, .eyebrow::after { content: ''; width: 32px; height: 1px; background: var(--orange); opacity: 0.6; }
+  h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(3.5rem, 12vw, 8.5rem); line-height: 0.92; letter-spacing: 0.02em; color: var(--white); animation: fadeUp 0.9s 0.35s ease both; }
+  h1 .line-orange { color: var(--orange); display: block; }
+  h1 .line-outline { -webkit-text-stroke: 2px rgba(200,205,212,0.4); color: transparent; display: block; }
+  .hero-sub { font-size: clamp(1rem, 2.5vw, 1.25rem); font-weight: 400; color: var(--chrome); max-width: 560px; line-height: 1.6; margin-top: 28px; animation: fadeUp 0.9s 0.5s ease both; }
+  .hero-sub strong { color: var(--white); font-weight: 600; }
+  .demo-wrap { margin: 52px 0 40px; display: flex; flex-direction: column; align-items: center; gap: 14px; animation: fadeUp 0.9s 0.65s ease both; }
+  .demo-label { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--chrome-dim); }
+  .big-btn {
+    width: 140px; height: 140px; border-radius: 50%;
+    background: radial-gradient(circle at 35% 35%, #FF8C00, #CC5500);
+    border: 4px solid rgba(255,140,0,0.3);
+    box-shadow: 0 0 0 8px rgba(255,107,0,0.08), 0 0 40px rgba(255,107,0,0.35), 0 8px 32px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,200,100,0.3);
+    cursor: pointer; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px;
+    transition: all 0.2s ease; animation: pulseGlow 3s ease-in-out infinite;
+  }
+  .big-btn:hover { transform: scale(1.06); box-shadow: 0 0 0 12px rgba(255,107,0,0.1), 0 0 60px rgba(255,107,0,0.5), 0 12px 40px rgba(0,0,0,0.7), inset 0 2px 6px rgba(255,200,100,0.3); }
+  .big-btn:active { transform: scale(0.96); }
+  .btn-mic { font-size: 2.2rem; line-height: 1; }
+  .btn-text { font-family: 'Barlow Condensed', sans-serif; font-size: 0.7rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; color: rgba(255,255,255,0.9); }
+  .btn-hint { font-size: 0.78rem; color: var(--chrome-dim); font-weight: 500; }
+  .counter-row { display: flex; gap: 48px; justify-content: center; flex-wrap: wrap; margin-top: 60px; animation: fadeUp 0.9s 0.8s ease both; }
+  .counter-item { text-align: center; }
+  .counter-num { font-family: 'Bebas Neue', sans-serif; font-size: 2.8rem; color: var(--orange); line-height: 1; letter-spacing: 0.02em; }
+  .counter-label { font-size: 0.75rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; color: var(--chrome-dim); margin-top: 4px; }
+  .divider { width: 1px; background: rgba(200,205,212,0.1); align-self: stretch; }
+  .features { padding: 80px 24px; max-width: 1100px; margin: 0 auto; }
+  .features-header { text-align: center; margin-bottom: 60px; }
+  .features-header h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3.2rem); letter-spacing: 0.04em; color: var(--white); }
+  .features-header p { color: var(--chrome-dim); margin-top: 10px; font-size: 1rem; }
+  .section-label { font-family: 'Barlow Condensed', sans-serif; font-size: 0.75rem; font-weight: 700; letter-spacing: 0.3em; text-transform: uppercase; color: var(--orange); margin-bottom: 16px; }
+  .features-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 2px; background: rgba(200,205,212,0.06); border: 1px solid rgba(200,205,212,0.06); }
+  .feature-card { background: var(--deep); padding: 40px 36px; position: relative; overflow: hidden; transition: background 0.3s; }
+  .feature-card:hover { background: #161616; }
+  .feature-card::before { content: ''; position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--orange); transform: scaleX(0); transform-origin: left; transition: transform 0.4s ease; }
+  .feature-card:hover::before { transform: scaleX(1); }
+  .feat-num { font-family: 'Bebas Neue', sans-serif; font-size: 3.5rem; color: rgba(255,107,0,0.12); line-height: 1; position: absolute; top: 20px; right: 28px; }
+  .feat-icon { font-size: 2rem; margin-bottom: 18px; }
+  .feat-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.3rem; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--white); margin-bottom: 12px; }
+  .feat-desc { color: var(--chrome-dim); font-size: 0.92rem; line-height: 1.65; }
+  .feat-desc strong { color: var(--chrome-light); font-weight: 600; }
+  .waitlist-section { padding: 80px 24px; background: linear-gradient(180deg, transparent, rgba(255,107,0,0.04) 30%, transparent); }
+  .waitlist-inner { max-width: 520px; margin: 0 auto; text-align: center; }
+  .waitlist-inner h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2.2rem, 6vw, 3.5rem); letter-spacing: 0.04em; line-height: 1; color: var(--white); margin-bottom: 16px; }
+  .waitlist-inner p { color: var(--chrome); font-size: 1rem; line-height: 1.6; margin-bottom: 36px; }
+  .form-row { display: flex; border: 1px solid rgba(200,205,212,0.15); border-radius: 4px; overflow: hidden; background: rgba(255,255,255,0.03); transition: border-color 0.3s; }
+  .form-row:focus-within { border-color: var(--orange); box-shadow: 0 0 20px rgba(255,107,0,0.15); }
+  .form-row input { flex: 1; background: transparent; border: none; outline: none; padding: 16px 20px; color: var(--white); font-family: 'Barlow', sans-serif; font-size: 0.95rem; }
+  .form-row input::placeholder { color: var(--chrome-dim); }
+  .form-row button { background: var(--orange); border: none; padding: 16px 28px; color: var(--black); font-family: 'Barlow Condensed', sans-serif; font-size: 0.85rem; font-weight: 800; letter-spacing: 0.15em; text-transform: uppercase; cursor: pointer; transition: background 0.2s; white-space: nowrap; }
+  .form-row button:hover { background: var(--orange-hot); }
+  .form-fine { font-size: 0.75rem; color: var(--chrome-dim); margin-top: 14px; }
+  .success-msg { display: none; background: rgba(255,107,0,0.1); border: 1px solid rgba(255,107,0,0.3); border-radius: 4px; padding: 20px; color: var(--orange); font-family: 'Barlow Condensed', sans-serif; font-size: 1.1rem; font-weight: 700; letter-spacing: 0.05em; }
+  .about { padding: 80px 24px; position: relative; overflow: hidden; }
+  .about::before { content: ''; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: linear-gradient(180deg, transparent, var(--orange), transparent); }
+  .about-inner { max-width: 720px; margin: 0 auto; }
+  .about-inner h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.04em; color: var(--white); margin-bottom: 8px; }
+  .about-inner h2 span { color: var(--orange); }
+  .about-tagline { font-family: 'Barlow Condensed', sans-serif; font-size: 1.2rem; font-weight: 700; color: var(--chrome-dim); letter-spacing: 0.1em; text-transform: uppercase; margin-bottom: 36px; display: block; }
+  .about-body p { color: var(--chrome); font-size: 1.05rem; line-height: 1.75; margin-bottom: 20px; }
+  .about-body p strong { color: var(--white); font-weight: 600; }
+  .about-body .callout { border-left: 3px solid var(--orange); padding: 16px 24px; background: rgba(255,107,0,0.05); margin: 32px 0; font-size: 1.15rem; font-weight: 600; color: var(--white); font-style: italic; line-height: 1.6; }
+  .roadmap { padding: 80px 24px; background: rgba(255,255,255,0.015); }
+  .roadmap-inner { max-width: 800px; margin: 0 auto; }
+  .roadmap-inner h2 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(2rem, 5vw, 3rem); letter-spacing: 0.04em; color: var(--white); text-align: center; margin-bottom: 8px; }
+  .roadmap-sub { text-align: center; color: var(--chrome-dim); font-size: 0.9rem; margin-bottom: 56px; }
+  .timeline { display: flex; flex-direction: column; position: relative; }
+  .timeline::before { content: ''; position: absolute; left: 24px; top: 0; bottom: 0; width: 2px; background: linear-gradient(180deg, var(--orange), rgba(255,107,0,0.1)); }
+  .tl-item { display: flex; gap: 28px; padding: 0 0 44px 0; position: relative; }
+  .tl-dot { width: 50px; height: 50px; min-width: 50px; border-radius: 50%; background: var(--black); border: 2px solid var(--orange); display: flex; align-items: center; justify-content: center; font-size: 1.1rem; position: relative; z-index: 2; }
+  .tl-item.done .tl-dot { background: var(--orange); box-shadow: 0 0 20px rgba(255,107,0,0.4); }
+  .tl-content { padding-top: 8px; }
+  .tl-phase { font-family: 'Barlow Condensed', sans-serif; font-size: 0.72rem; font-weight: 700; letter-spacing: 0.25em; text-transform: uppercase; color: var(--orange); margin-bottom: 4px; }
+  .tl-title { font-family: 'Barlow Condensed', sans-serif; font-size: 1.2rem; font-weight: 800; letter-spacing: 0.04em; color: var(--white); text-transform: uppercase; margin-bottom: 8px; }
+  .tl-desc { color: var(--chrome-dim); font-size: 0.9rem; line-height: 1.6; }
+  footer { border-top: 1px solid rgba(200,205,212,0.08); padding: 40px 48px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 16px; }
+  .footer-logo { font-family: 'Bebas Neue', sans-serif; font-size: 1.4rem; letter-spacing: 0.08em; color: var(--chrome-dim); }
+  .footer-logo span { color: var(--orange); }
+  .footer-copy { font-size: 0.8rem; color: var(--chrome-dim); }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes fadeDown { from { opacity: 0; transform: translateY(-16px); } to { opacity: 1; transform: translateY(0); } }
+  @keyframes pulseGlow {
+    0%, 100% { box-shadow: 0 0 0 8px rgba(255,107,0,0.08), 0 0 40px rgba(255,107,0,0.35), 0 8px 32px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,200,100,0.3); }
+    50% { box-shadow: 0 0 0 14px rgba(255,107,0,0.06), 0 0 60px rgba(255,107,0,0.45), 0 8px 32px rgba(0,0,0,0.6), inset 0 2px 6px rgba(255,200,100,0.3); }
+  }
+  @media (max-width: 600px) {
+    nav { padding: 20px 24px; }
+    .counter-row { gap: 28px; }
+    .divider { display: none; }
+    footer { padding: 32px 24px; }
+    .feature-card { padding: 32px 24px; }
+  }
+
+#landingPage { display: block; }
+#appPage { display: none; min-height: 100vh; flex-direction: column; }
+
+:root {
+  --black: #0a0a0a; --deep: #111; --card: #141414; --border: rgba(200,205,212,0.09);
+  --orange: #FF6B00; --orange-dim: rgba(255,107,0,0.15); --orange-glow: rgba(255,107,0,0.3);
+  --chrome: #C8CDD4; --chrome-dim: #6a737d; --white: #F0F2F4;
+  --green: #22c55e; --red: #ef4444; --yellow: #f59e0b;
+}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--black);color:var(--white);font-family:'Barlow',sans-serif;min-height:100vh;overflow-x:hidden;}
+
+/* NOISE */
+body::after{content:'';position:fixed;inset:0;background-image:url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.035'/%3E%3C/svg%3E");pointer-events:none;z-index:9999;opacity:.5;}
+
+/* ── AUTH SCREEN ── */
+#authScreen{display:flex;align-items:center;justify-content:center;min-height:100vh;padding:24px;background:radial-gradient(ellipse at 50% 80%, rgba(255,107,0,0.08) 0%, transparent 60%);}
+.auth-box{width:100%;max-width:420px;background:var(--deep);border:1px solid var(--border);border-radius:8px;padding:48px 40px;animation:fadeUp .7s ease both;}
+.auth-logo{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.08em;text-align:center;margin-bottom:6px;}
+.auth-logo span{color:var(--orange);}
+.auth-sub{text-align:center;color:var(--chrome-dim);font-size:.85rem;margin-bottom:36px;letter-spacing:.05em;text-transform:uppercase;font-family:'Barlow Condensed',sans-serif;font-weight:700;}
+.auth-tabs{display:flex;border-bottom:1px solid var(--border);margin-bottom:32px;}
+.auth-tab{flex:1;padding:10px;text-align:center;font-family:'Barlow Condensed',sans-serif;font-weight:700;font-size:.85rem;letter-spacing:.12em;text-transform:uppercase;color:var(--chrome-dim);cursor:pointer;border-bottom:2px solid transparent;transition:all .2s;}
+.auth-tab.active{color:var(--orange);border-bottom-color:var(--orange);}
+.field{margin-bottom:18px;}
+.field label{display:block;font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--chrome-dim);margin-bottom:8px;}
+.field input{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:4px;padding:13px 16px;color:var(--white);font-family:'Barlow',sans-serif;font-size:.95rem;outline:none;transition:border-color .2s;}
+.field input:focus{border-color:var(--orange);box-shadow:0 0 0 3px var(--orange-dim);}
+.btn-primary{width:100%;background:var(--orange);border:none;border-radius:4px;padding:14px;color:var(--black);font-family:'Barlow Condensed',sans-serif;font-size:.9rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:all .2s;margin-top:8px;}
+.btn-primary:hover{background:#ff8c00;transform:translateY(-1px);}
+.btn-primary:active{transform:translateY(0);}
+.auth-err{color:var(--red);font-size:.8rem;text-align:center;margin-top:12px;display:none;}
+
+/* ── MAIN APP ── */
+#appScreen{display:none;min-height:100vh;flex-direction:column;}
+
+/* TOPBAR */
+.topbar{background:var(--deep);border-bottom:1px solid var(--border);padding:0 24px;display:flex;align-items:center;justify-content:space-between;height:60px;position:sticky;top:0;z-index:100;}
+.topbar-logo{font-family:'Bebas Neue',sans-serif;font-size:1.5rem;letter-spacing:.08em;}
+.topbar-logo span{color:var(--orange);}
+.topbar-right{display:flex;align-items:center;gap:16px;}
+.user-chip{font-size:.8rem;color:var(--chrome-dim);font-weight:600;}
+.btn-logout{background:none;border:1px solid var(--border);border-radius:3px;padding:6px 14px;color:var(--chrome-dim);font-family:'Barlow Condensed',sans-serif;font-size:.72rem;font-weight:700;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-logout:hover{border-color:var(--orange);color:var(--orange);}
+
+/* LAYOUT */
+.app-layout{display:grid;grid-template-columns:260px 1fr;min-height:calc(100vh - 60px);}
+@media(max-width:768px){.app-layout{grid-template-columns:1fr;}.sidebar{display:none;}}
+
+/* SIDEBAR */
+.sidebar{background:var(--deep);border-right:1px solid var(--border);padding:28px 0;}
+.nav-section{margin-bottom:8px;}
+.nav-label{font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:700;letter-spacing:.25em;text-transform:uppercase;color:var(--chrome-dim);padding:0 24px;margin-bottom:8px;}
+.nav-item{display:flex;align-items:center;gap:12px;padding:11px 24px;cursor:pointer;transition:all .2s;font-size:.9rem;font-weight:500;color:var(--chrome-dim);border-left:2px solid transparent;}
+.nav-item:hover{background:rgba(255,255,255,.03);color:var(--white);}
+.nav-item.active{background:var(--orange-dim);color:var(--orange);border-left-color:var(--orange);}
+.nav-item .icon{font-size:1.1rem;width:20px;text-align:center;}
+
+/* MAIN */
+.main{padding:32px;overflow-y:auto;}
+
+/* PAGE HEADER */
+.page-header{margin-bottom:32px;}
+.page-title{font-family:'Bebas Neue',sans-serif;font-size:2.2rem;letter-spacing:.04em;color:var(--white);line-height:1;}
+.page-desc{color:var(--chrome-dim);font-size:.9rem;margin-top:6px;}
+
+/* STAT CARDS */
+.stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:16px;margin-bottom:32px;}
+.stat-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:22px 24px;position:relative;overflow:hidden;transition:border-color .3s;}
+.stat-card:hover{border-color:rgba(255,107,0,0.25);}
+.stat-card::before{content:'';position:absolute;top:0;left:0;right:0;height:2px;background:var(--orange);opacity:0;}
+.stat-card:hover::before{opacity:1;}
+.stat-label{font-family:'Barlow Condensed',sans-serif;font-size:.7rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--chrome-dim);margin-bottom:8px;}
+.stat-value{font-family:'Bebas Neue',sans-serif;font-size:2rem;letter-spacing:.02em;color:var(--white);line-height:1;}
+.stat-value.green{color:var(--green);}
+.stat-value.orange{color:var(--orange);}
+.stat-value.red{color:var(--red);}
+.stat-change{font-size:.75rem;font-weight:600;margin-top:6px;color:var(--chrome-dim);}
+
+/* ADD LOAD FORM */
+.form-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:28px;margin-bottom:28px;}
+.form-card-title{font-family:'Barlow Condensed',sans-serif;font-size:1rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--white);margin-bottom:22px;display:flex;align-items:center;gap:10px;}
+.form-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:16px;}
+.form-field label{display:block;font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--chrome-dim);margin-bottom:7px;}
+.form-field input,.form-field select{width:100%;background:rgba(255,255,255,.04);border:1px solid var(--border);border-radius:4px;padding:11px 14px;color:var(--white);font-family:'Barlow',sans-serif;font-size:.9rem;outline:none;transition:border-color .2s;}
+.form-field input:focus,.form-field select:focus{border-color:var(--orange);}
+.form-field select option{background:var(--deep);}
+.form-actions{display:flex;gap:12px;margin-top:20px;flex-wrap:wrap;}
+.btn-add{background:var(--orange);border:none;border-radius:4px;padding:12px 28px;color:var(--black);font-family:'Barlow Condensed',sans-serif;font-size:.85rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:all .2s;}
+.btn-add:hover{background:#ff8c00;}
+.btn-ai{background:none;border:1px solid var(--orange);border-radius:4px;padding:12px 24px;color:var(--orange);font-family:'Barlow Condensed',sans-serif;font-size:.85rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;cursor:pointer;transition:all .2s;display:flex;align-items:center;gap:8px;}
+.btn-ai:hover{background:var(--orange-dim);}
+
+/* LOADS TABLE */
+.table-card{background:var(--card);border:1px solid var(--border);border-radius:6px;overflow:hidden;}
+.table-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;justify-content:space-between;}
+.table-title{font-family:'Barlow Condensed',sans-serif;font-size:.9rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--white);}
+.table-count{font-size:.8rem;color:var(--chrome-dim);}
+table{width:100%;border-collapse:collapse;}
+th{padding:12px 20px;text-align:left;font-family:'Barlow Condensed',sans-serif;font-size:.68rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--chrome-dim);border-bottom:1px solid var(--border);background:rgba(255,255,255,.02);}
+td{padding:14px 20px;font-size:.88rem;border-bottom:1px solid rgba(200,205,212,0.05);transition:background .15s;}
+tr:hover td{background:rgba(255,255,255,.02);}
+tr:last-child td{border-bottom:none;}
+.profit-badge{display:inline-flex;align-items:center;padding:4px 10px;border-radius:3px;font-family:'Barlow Condensed',sans-serif;font-size:.78rem;font-weight:700;letter-spacing:.08em;}
+.profit-badge.good{background:rgba(34,197,94,.12);color:var(--green);}
+.profit-badge.warn{background:rgba(245,158,11,.12);color:var(--yellow);}
+.profit-badge.bad{background:rgba(239,68,68,.12);color:var(--red);}
+.empty-state{padding:60px 24px;text-align:center;color:var(--chrome-dim);}
+.empty-state .icon{font-size:2.5rem;margin-bottom:12px;}
+.empty-state p{font-size:.9rem;}
+.btn-del{background:none;border:none;color:var(--chrome-dim);cursor:pointer;font-size:.85rem;padding:4px 8px;border-radius:3px;transition:all .2s;}
+.btn-del:hover{color:var(--red);background:rgba(239,68,68,.1);}
+
+/* AI PANEL */
+.ai-panel{background:var(--card);border:1px solid var(--border);border-radius:6px;margin-bottom:28px;overflow:hidden;}
+.ai-panel-header{padding:18px 24px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+.ai-badge{background:var(--orange-dim);border:1px solid rgba(255,107,0,.3);border-radius:3px;padding:3px 8px;font-family:'Barlow Condensed',sans-serif;font-size:.65rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;color:var(--orange);}
+.ai-panel-title{font-family:'Barlow Condensed',sans-serif;font-size:.9rem;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--white);}
+.ai-body{padding:24px;}
+.ai-thinking{display:flex;align-items:center;gap:12px;color:var(--chrome-dim);font-size:.9rem;}
+.dot-pulse{display:flex;gap:4px;}
+.dot-pulse span{width:6px;height:6px;border-radius:50%;background:var(--orange);animation:dotPulse 1.4s ease-in-out infinite;}
+.dot-pulse span:nth-child(2){animation-delay:.2s;}
+.dot-pulse span:nth-child(3){animation-delay:.4s;}
+@keyframes dotPulse{0%,80%,100%{opacity:.2;transform:scale(.8);}40%{opacity:1;transform:scale(1);}}
+.ai-response{font-size:.95rem;line-height:1.7;color:var(--chrome);}
+.ai-response strong{color:var(--white);}
+.ai-response .ai-highlight{background:var(--orange-dim);border-left:3px solid var(--orange);padding:12px 16px;margin:16px 0;border-radius:0 4px 4px 0;color:var(--white);font-size:.92rem;}
+.ai-hidden{display:none;}
+
+/* DASHBOARD PAGE */
+.chart-row{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:28px;}
+@media(max-width:640px){.chart-row{grid-template-columns:1fr;}}
+.chart-card{background:var(--card);border:1px solid var(--border);border-radius:6px;padding:24px;}
+.chart-title{font-family:'Barlow Condensed',sans-serif;font-size:.8rem;font-weight:700;letter-spacing:.18em;text-transform:uppercase;color:var(--chrome-dim);margin-bottom:20px;}
+.bar-chart{display:flex;align-items:flex-end;gap:8px;height:120px;}
+.bar-wrap{flex:1;display:flex;flex-direction:column;align-items:center;gap:6px;}
+.bar{width:100%;border-radius:3px 3px 0 0;transition:height .6s ease;min-height:4px;position:relative;}
+.bar.profit{background:linear-gradient(180deg,var(--green),rgba(34,197,94,.5));}
+.bar.expense{background:linear-gradient(180deg,var(--red),rgba(239,68,68,.4));}
+.bar-lbl{font-size:.65rem;color:var(--chrome-dim);font-weight:600;text-align:center;}
+.donut-wrap{display:flex;align-items:center;gap:24px;}
+.donut-legend{display:flex;flex-direction:column;gap:10px;}
+.legend-item{display:flex;align-items:center;gap:8px;font-size:.82rem;color:var(--chrome);}
+.legend-dot{width:10px;height:10px;border-radius:50%;}
+
+/* ANIMATIONS */
+@keyframes fadeUp{from{opacity:0;transform:translateY(20px);}to{opacity:1;transform:translateY(0);}}
+@keyframes fadeIn{from{opacity:0;}to{opacity:1;}}
+
+/* MOBILE NAV */
+.mobile-nav{display:none;background:var(--deep);border-top:1px solid var(--border);position:fixed;bottom:0;left:0;right:0;z-index:200;padding:8px 0;}
+.mobile-nav-inner{display:flex;justify-content:space-around;}
+.mobile-nav-item{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 16px;cursor:pointer;color:var(--chrome-dim);font-family:'Barlow Condensed',sans-serif;font-size:.62rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;transition:color .2s;}
+.mobile-nav-item.active{color:var(--orange);}
+.mobile-nav-item .icon{font-size:1.2rem;}
+@media(max-width:768px){.mobile-nav{display:block;}.main{padding:20px 16px 90px;}}
+
+</style>
+</head>
+<body>
+
+<div id="landingPage">
+
+<div class="hero">
+  <div class="road-bg"></div>
+  <div class="scanlines"></div>
+  <div class="glow-bottom"></div>
+
+  <nav>
+    <div class="logo-mark">
+      <svg class="logo-icon" viewBox="0 0 44 44" fill="none" xmlns="http://www.w3.org/2000/svg">
+        <rect width="44" height="44" rx="6" fill="#1a1a1a" stroke="rgba(200,205,212,0.12)" stroke-width="1"/>
+        <path d="M10 34 L24 20" stroke="#C8CDD4" stroke-width="2.5" stroke-linecap="round"/>
+        <circle cx="10" cy="34" r="4" stroke="#C8CDD4" stroke-width="2" fill="none"/>
+        <circle cx="26" cy="18" r="5" stroke="#FF6B00" stroke-width="2" fill="none"/>
+        <path d="M30 12 L30 28 M30 12 L36 12 Q39 12 39 16 Q39 20 36 20 L30 20 M36 20 L39 28" stroke="#FF6B00" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <div class="logo-text">Rig<span>Hand</span> AI</div>
+    </div>
+    <div style="display:flex;align-items:center;gap:12px;">
+      <div class="nav-badge">Coming Soon</div>
+      <a href="app.html" style="font-family:'Barlow Condensed',sans-serif;font-size:0.72rem;font-weight:800;letter-spacing:0.2em;text-transform:uppercase;background:var(--orange);color:#0a0a0a;padding:6px 16px;border-radius:2px;text-decoration:none;transition:background 0.2s;" onmouseover="this.style.background='#FF8C00'" onmouseout="this.style.background='#FF6B00'">Launch App →</a>
+    </div>
+  </nav>
+
+  <div class="hero-content">
+    <div class="eyebrow">Built by a Driver. For Drivers.</div>
+    <h1>
+      <span>You Drive.</span>
+      <span class="line-orange">RigHand</span>
+      <span class="line-outline">Does the Rest.</span>
+    </h1>
+    <p class="hero-sub">
+      The <strong>first AI co-pilot built for owner-operators</strong> — not accountants, not office people.
+      Voice-powered tax tracking, load logging, and expense management. One tap. Done.
+    </p>
+
+    <div class="demo-wrap">
+      <span class="demo-label">The Big Orange Button™</span>
+      <button class="big-btn" onclick="demoTap(this)">
+        <span class="btn-mic">🎙️</span>
+        <span class="btn-text">Tap & Talk</span>
+      </button>
+      <span class="btn-hint">Tap to see how it works</span>
+    </div>
+
+    <div class="counter-row">
+      <div class="counter-item">
+        <div class="counter-num">3.5M</div>
+        <div class="counter-label">Owner-Operators</div>
+      </div>
+      <div class="divider"></div>
+      <div class="counter-item">
+        <div class="counter-num">$0</div>
+        <div class="counter-label">Apps Built for Them</div>
+      </div>
+      <div class="divider"></div>
+      <div class="counter-item">
+        <div class="counter-num">1</div>
+        <div class="counter-label">Button to Fix It</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- FEATURES -->
+<section class="features">
+  <div class="features-header">
+    <div class="section-label">How It Works</div>
+    <h2>Built for Hands That Hold a Wheel,<br>Not a Keyboard</h2>
+    <p>No spreadsheets. No accountant-speak. No second job just to run your business.</p>
+  </div>
+  <div class="features-grid">
+    <div class="feature-card">
+      <span class="feat-num">01</span>
+      <div class="feat-icon">🎙️</div>
+      <div class="feat-title">Voice-to-Action Logging</div>
+      <p class="feat-desc">Pull up to a fuel stop, hit the button, say <strong>"Just fueled up, $180, Petro in Amarillo."</strong> RigHand logs it, categorizes it for taxes, and files it — before you finish your coffee.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feat-num">02</span>
+      <div class="feat-icon">💰</div>
+      <div class="feat-title">Passive Tax Budgeting</div>
+      <p class="feat-desc">Every load you run, RigHand automatically calculates your tax set-aside. <strong>No spreadsheet. No guessing.</strong> Just a clear number: "Set aside $340 from this load." Done.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feat-num">03</span>
+      <div class="feat-icon">📋</div>
+      <div class="feat-title">Smart Load Ledger</div>
+      <p class="feat-desc">Every load, every mile, every expense — organized automatically. <strong>Come tax season, everything is ready.</strong> Hand it to your CPA or file it yourself.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feat-num">04</span>
+      <div class="feat-icon">🔧</div>
+      <div class="feat-title">Maintenance Alerts</div>
+      <p class="feat-desc">Tell RigHand your truck's mileage and service history. It tracks it and <strong>warns you before a breakdown costs you a load</strong> — not after.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feat-num">05</span>
+      <div class="feat-icon">📊</div>
+      <div class="feat-title">Real-Time Profit View</div>
+      <p class="feat-desc">See your <strong>actual take-home — after fuel, after taxes, after expenses</strong> — updated in real time. Know which loads are worth taking before you take them.</p>
+    </div>
+    <div class="feature-card">
+      <span class="feat-num">06</span>
+      <div class="feat-icon">🚛</div>
+      <div class="feat-title">Built for the Road</div>
+      <p class="feat-desc">Works offline. Works one-handed. Works when you're running on three hours of sleep and <strong>have no patience for tech that fights back.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- WAITLIST -->
+<section class="waitlist-section">
+  <div class="waitlist-inner">
+    <div class="section-label">Join the Waitlist</div>
+    <h2>Get Early Access.<br>Shape the Product.</h2>
+    <p>First 500 drivers get lifetime founding-member pricing. Drop your email — we'll reach out before anyone else.</p>
+    <div class="form-row" id="waitlistForm">
+      <input type="email" id="emailInput" placeholder="youremail@example.com" />
+      <button onclick="joinWaitlist()">Lock My Spot</button>
+    </div>
+    <div class="success-msg" id="successMsg">✅ You're on the list, driver. We'll be in touch.</div>
+    <p class="form-fine">No spam. No BS. Just updates when we're ready to roll.</p>
+    <div style="margin-top:28px;padding-top:24px;border-top:1px solid rgba(200,205,212,0.1);">
+      <p style="font-size:.85rem;color:#7a8290;margin-bottom:14px;">Already want to try it? The app is live now.</p>
+      <a href="app.html" style="display:inline-block;font-family:'Barlow Condensed',sans-serif;font-size:.85rem;font-weight:800;letter-spacing:.15em;text-transform:uppercase;background:#FF6B00;color:#0a0a0a;padding:14px 32px;border-radius:4px;text-decoration:none;">🚛 Launch RigHand AI →</a>
+    </div>
+  </div>
+</section>
+
+<!-- ABOUT -->
+<section class="about">
+  <div class="about-inner">
+    <div class="section-label">Our Story</div>
+    <h2>Built by a Driver. <span>For Drivers.</span></h2>
+    <span class="about-tagline">12 Years Behind the Wheel. Done Being Behind on Taxes.</span>
+    <div class="about-body">
+      <p>You already work one of the hardest jobs in America. You manage the weather, the weight, the dispatch calls, the DOT checkpoints, the shippers who won't answer, and the brokers who always lowball. <strong>You don't get weekends. You don't get sick days.</strong></p>
+      <p>But then — after all of that — you come home and you've got a second shift waiting. Receipts in a shoebox. Mileage logs you forgot to keep. A tax bill that blindsides you every April because nobody ever taught you how to run the business side of being an owner-operator.</p>
+      <div class="callout">"I built RigHand because I was that driver. Twelve years with a CDL, and I still dreaded tax season more than a winter run through the Rockies."</div>
+      <p>The apps that exist? They were built by people who've never sat in a cab. They want you to open menus, fill out forms, learn categories. <strong>That's not a tool. That's homework.</strong></p>
+      <p>RigHand is different. One button. Your voice. Your numbers — organized, categorized, and ready. <strong>So you can focus on the only job that matters: driving.</strong></p>
+    </div>
+  </div>
+</section>
+
+<!-- ROADMAP -->
+<section class="roadmap">
+  <div class="roadmap-inner">
+    <div class="section-label">Launch Roadmap</div>
+    <h2>Where We're Headed</h2>
+    <p class="roadmap-sub">Low-cost. Driver-funded. Built right.</p>
+    <div class="timeline">
+      <div class="tl-item done">
+        <div class="tl-dot">✓</div>
+        <div class="tl-content">
+          <div class="tl-phase">Phase 1 — Now</div>
+          <div class="tl-title">Concept & Waitlist</div>
+          <p class="tl-desc">Landing page live. Building the waitlist. Talking to real drivers to validate every feature before writing a single line of code.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">2</div>
+        <div class="tl-content">
+          <div class="tl-phase">Phase 2 — 60 Days</div>
+          <div class="tl-title">MVP Build + Beta Drivers</div>
+          <p class="tl-desc">Voice logging, tax set-aside, and load ledger. First 50 drivers get free access in exchange for honest feedback.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">3</div>
+        <div class="tl-content">
+          <div class="tl-phase">Phase 3 — 120 Days</div>
+          <div class="tl-title">Public Launch + Grants</div>
+          <p class="tl-desc">Applying for NAACP PowerShift, Google for Startups, and SBA micro-grants. Waitlist becomes leverage. Drivers become co-founders.</p>
+        </div>
+      </div>
+      <div class="tl-item">
+        <div class="tl-dot">4</div>
+        <div class="tl-content">
+          <div class="tl-phase">Phase 4 — 6 Months</div>
+          <div class="tl-title">Full Platform + IFTA Filing</div>
+          <p class="tl-desc">Automatic IFTA reporting, maintenance scheduling, profit analytics, and integrations with major freight brokers.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<footer>
+  <div class="footer-logo">Rig<span>Hand</span> AI</div>
+  <div class="footer-copy">© 2025 RigHand AI. All rights reserved. Built by a driver, for drivers.</div>
+</footer>
+
+<script>
+  function demoTap(btn) {
+    btn.innerHTML = '<span style="font-size:1.4rem">⏳</span><span class="btn-text">Listening...</span>';
+    btn.style.background = 'radial-gradient(circle at 35% 35%, #cc5500, #993300)';
+    setTimeout(() => {
+      btn.innerHTML = '<span style="font-size:1.4rem">✅</span><span class="btn-text">Logged!</span>';
+      btn.style.background = 'radial-gradient(circle at 35% 35%, #22c55e, #15803d)';
+      btn.style.boxShadow = '0 0 0 8px rgba(34,197,94,0.08), 0 0 40px rgba(34,197,94,0.35), 0 8px 32px rgba(0,0,0,0.6)';
+      const hint = document.querySelector('.btn-hint');
+      hint.textContent = '"Fueled up — $182 — Petro, Amarillo TX" ✓ Categorized for taxes';
+      hint.style.color = '#86efac';
+      setTimeout(() => {
+        btn.innerHTML = '<span class="btn-mic">🎙️</span><span class="btn-text">Tap & Talk</span>';
+        btn.style.background = '';
+        btn.style.boxShadow = '';
+        hint.textContent = 'Tap to see how it works';
+        hint.style.color = '';
+      }, 3500);
+    }, 1800);
+  }
+
+  function joinWaitlist() {
+    const email = document.getElementById('emailInput').value.trim();
+    if (!email || !email.includes('@')) {
+      document.getElementById('emailInput').style.outline = '2px solid #ef4444';
+      setTimeout(() => document.getElementById('emailInput').style.outline = '', 2000);
+      return;
+    }
+    document.getElementById('waitlistForm').style.display = 'none';
+    document.getElementById('successMsg').style.display = 'block';
+  }
+</script>
+</div>
+
+<div id="appPage">
+
+<!-- ══ AUTH SCREEN ══ -->
+<div id="authScreen">
+  <div class="auth-box">
+    <div class="auth-logo">Rig<span>Hand</span> AI</div>
+    <div class="auth-sub">Load Profit Tracker</div>
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')">Sign In</div>
+      <div class="auth-tab" onclick="switchTab('signup')">Create Account</div>
+    </div>
+    <div id="loginForm">
+      <div class="field"><label>Email</label><input type="email" id="loginEmail" placeholder="driver@example.com"/></div>
+      <div class="field"><label>Password</label><input type="password" id="loginPass" placeholder="••••••••"/></div>
+      <button class="btn-primary" onclick="doLogin()">Sign In</button>
+      <div style="text-align:center;margin-top:14px;font-size:.8rem;color:var(--chrome-dim);">Demo: use any email + password</div>
+    </div>
+    <div id="signupForm" style="display:none;">
+      <div class="field"><label>Full Name</label><input type="text" id="signupName" placeholder="Your name"/></div>
+      <div class="field"><label>Email</label><input type="email" id="signupEmail" placeholder="driver@example.com"/></div>
+      <div class="field"><label>Password</label><input type="password" id="signupPass" placeholder="Create a password"/></div>
+      <button class="btn-primary" onclick="doSignup()">Create Account</button>
+    </div>
+    <div class="auth-err" id="authErr">Please fill in all fields.</div>
+  </div>
+</div>
+
+<!-- ══ APP SCREEN ══ -->
+<div id="appScreen">
+  <div class="topbar">
+    <div class="topbar-logo">Rig<span>Hand</span> AI</div>
+    <div class="topbar-right">
+      <span class="user-chip" id="userChip"></span>
+      <button class="btn-logout" onclick="doLogout()">Sign Out</button>
+    </div>
+  </div>
+
+  <div class="app-layout">
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="nav-section">
+        <div class="nav-label">Menu</div>
+        <div class="nav-item active" onclick="showPage('dashboard')" id="nav-dashboard"><span class="icon">📊</span> Dashboard</div>
+        <div class="nav-item" onclick="showPage('loads')" id="nav-loads"><span class="icon">🚛</span> My Loads</div>
+        <div class="nav-item" onclick="showPage('add')" id="nav-add"><span class="icon">➕</span> Log a Load</div>
+        <div class="nav-item" onclick="showPage('ai')" id="nav-ai"><span class="icon">🤖</span> AI Advisor</div>
+      </div>
+    </div>
+
+    <!-- MAIN CONTENT -->
+    <div class="main" id="mainContent">
+
+      <!-- DASHBOARD PAGE -->
+      <div id="page-dashboard">
+        <div class="page-header">
+          <div class="page-title">Dashboard</div>
+          <div class="page-desc">Your profit overview at a glance</div>
+        </div>
+        <div class="stats-grid" id="statsGrid"></div>
+        <div class="chart-row">
+          <div class="chart-card">
+            <div class="chart-title">Revenue vs Expenses (Last 5 Loads)</div>
+            <div class="bar-chart" id="barChart"></div>
+          </div>
+          <div class="chart-card">
+            <div class="chart-title">Expense Breakdown</div>
+            <div class="donut-wrap">
+              <canvas id="donutCanvas" width="110" height="110"></canvas>
+              <div class="donut-legend" id="donutLegend"></div>
+            </div>
+          </div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">Recent Loads</div>
+            <div class="table-count" id="recentCount"></div>
+          </div>
+          <div id="recentTable"></div>
+        </div>
+      </div>
+
+      <!-- LOADS PAGE -->
+      <div id="page-loads" style="display:none;">
+        <div class="page-header">
+          <div class="page-title">My Loads</div>
+          <div class="page-desc">Full history of every load you've logged</div>
+        </div>
+        <div class="table-card">
+          <div class="table-header">
+            <div class="table-title">All Loads</div>
+            <div class="table-count" id="allCount"></div>
+          </div>
+          <div id="allLoadsTable"></div>
+        </div>
+      </div>
+
+      <!-- ADD LOAD PAGE -->
+      <div id="page-add" style="display:none;">
+        <div class="page-header">
+          <div class="page-title">Log a Load</div>
+          <div class="page-desc">Enter your load details — RigHand calculates the rest</div>
+        </div>
+        <div class="form-card">
+          <div class="form-card-title">🚛 Load Details</div>
+          <div class="form-grid">
+            <div class="form-field"><label>Origin City</label><input type="text" id="f_origin" placeholder="Dallas, TX"/></div>
+            <div class="form-field"><label>Destination City</label><input type="text" id="f_dest" placeholder="Houston, TX"/></div>
+            <div class="form-field"><label>Miles</label><input type="number" id="f_miles" placeholder="245"/></div>
+            <div class="form-field"><label>Gross Pay ($)</label><input type="number" id="f_gross" placeholder="1800"/></div>
+            <div class="form-field"><label>Fuel Cost ($)</label><input type="number" id="f_fuel" placeholder="320"/></div>
+            <div class="form-field"><label>Other Expenses ($)</label><input type="number" id="f_other" placeholder="50"/></div>
+            <div class="form-field"><label>Load Date</label><input type="date" id="f_date"/></div>
+            <div class="form-field"><label>Commodity</label><input type="text" id="f_commodity" placeholder="General Freight"/></div>
+          </div>
+          <div class="form-actions">
+            <button class="btn-add" onclick="addLoad()">➕ Log This Load</button>
+            <button class="btn-ai" onclick="analyzeCurrentLoad()">🤖 AI Analysis First</button>
+          </div>
+        </div>
+        <div class="ai-panel ai-hidden" id="addAiPanel">
+          <div class="ai-panel-header">
+            <div class="ai-badge">AI</div>
+            <div class="ai-panel-title">Load Analysis</div>
+          </div>
+          <div class="ai-body" id="addAiBody"></div>
+        </div>
+      </div>
+
+      <!-- AI ADVISOR PAGE -->
+      <div id="page-ai" style="display:none;">
+        <div class="page-header">
+          <div class="page-title">AI Advisor</div>
+          <div class="page-desc">Get personalized insights on your business performance</div>
+        </div>
+        <div class="form-card">
+          <div class="form-card-title">💬 Ask RigHand AI</div>
+          <div class="form-field" style="margin-bottom:16px;">
+            <label>Your Question</label>
+            <input type="text" id="aiQuestion" placeholder="e.g. Which loads are most profitable? Should I take more short runs?"/>
+          </div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+            <button class="btn-ai" style="font-size:.75rem;padding:8px 14px;" onclick="setQ('Which of my loads were most profitable and why?')">📈 Most Profitable</button>
+            <button class="btn-ai" style="font-size:.75rem;padding:8px 14px;" onclick="setQ('What is my average cost per mile and how can I improve it?')">⛽ Cost Per Mile</button>
+            <button class="btn-ai" style="font-size:.75rem;padding:8px 14px;" onclick="setQ('Give me an honest assessment of my overall business health and what I should fix first.')">🔍 Business Health</button>
+            <button class="btn-ai" style="font-size:.75rem;padding:8px 14px;" onclick="setQ('How much should I set aside for taxes based on my earnings?')">💰 Tax Set-Aside</button>
+          </div>
+          <button class="btn-add" onclick="askAI()">Ask RigHand AI</button>
+        </div>
+        <div class="ai-panel ai-hidden" id="advisorPanel">
+          <div class="ai-panel-header">
+            <div class="ai-badge">AI</div>
+            <div class="ai-panel-title">RigHand AI Response</div>
+          </div>
+          <div class="ai-body" id="advisorBody"></div>
+        </div>
+      </div>
+
+    </div><!-- /main -->
+  </div><!-- /layout -->
+
+  <!-- MOBILE NAV -->
+  <div class="mobile-nav">
+    <div class="mobile-nav-inner">
+      <div class="mobile-nav-item active" onclick="showPage('dashboard')" id="mnav-dashboard"><span class="icon">📊</span>Dashboard</div>
+      <div class="mobile-nav-item" onclick="showPage('loads')" id="mnav-loads"><span class="icon">🚛</span>Loads</div>
+      <div class="mobile-nav-item" onclick="showPage('add')" id="mnav-add"><span class="icon">➕</span>Log Load</div>
+      <div class="mobile-nav-item" onclick="showPage('ai')" id="mnav-ai"><span class="icon">🤖</span>AI Advisor</div>
+    </div>
+  </div>
+</div>
+
+<script>
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+let currentUser = null;
+let loads = [];
+
+// ════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='signup'&&i===1)));
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('signupForm').style.display = tab==='signup'?'block':'none';
+  document.getElementById('authErr').style.display='none';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  if (!email || !pass) { showErr('Please enter your email and password.'); return; }
+  const name = email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  loginSuccess(email, name);
+}
+
+function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pass = document.getElementById('signupPass').value.trim();
+  if (!name||!email||!pass) { showErr('Please fill in all fields.'); return; }
+  loginSuccess(email, name);
+}
+
+function loginSuccess(email, name) {
+  currentUser = {email, name};
+  document.getElementById('userChip').textContent = name;
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appScreen').style.display='flex';
+  document.getElementById('appScreen').style.flexDirection='column';
+  // Set default date
+  document.getElementById('f_date').value = new Date().toISOString().split('T')[0];
+  // Load demo data for first-time
+  if (loads.length === 0) loadDemoData();
+  renderAll();
+  showPage('dashboard');
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+}
+
+function showErr(msg) {
+  const el = document.getElementById('authErr');
+  el.textContent = msg; el.style.display='block';
+}
+
+// ════════════════════════════════════
+//  DEMO DATA
+// ════════════════════════════════════
+function loadDemoData() {
+  loads = [
+    {id:1,origin:'Dallas, TX',dest:'Houston, TX',miles:240,gross:1800,fuel:310,other:40,date:'2025-06-10',commodity:'General Freight'},
+    {id:2,origin:'Houston, TX',dest:'San Antonio, TX',miles:197,gross:1200,fuel:260,other:30,date:'2025-06-12',commodity:'Dry Van'},
+    {id:3,origin:'Memphis, TN',dest:'Atlanta, GA',miles:382,gross:2400,fuel:520,other:80,date:'2025-06-15',commodity:'Reefer'},
+    {id:4,origin:'Atlanta, GA',dest:'Charlotte, NC',miles:245,gross:1650,fuel:340,other:50,date:'2025-06-18',commodity:'General Freight'},
+    {id:5,origin:'Chicago, IL',dest:'Detroit, MI',miles:280,gross:1950,fuel:390,other:60,date:'2025-06-21',commodity:'Auto Parts'},
+  ];
+}
+
+// ════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════
+function showPage(page) {
+  ['dashboard','loads','add','ai'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===page?'block':'none';
+    const nav = document.getElementById('nav-'+p);
+    const mnav = document.getElementById('mnav-'+p);
+    if(nav) nav.classList.toggle('active', p===page);
+    if(mnav) mnav.classList.toggle('active', p===page);
+  });
+  if(page==='dashboard') renderAll();
+  if(page==='loads') renderLoadsPage();
+}
+
+// ════════════════════════════════════
+//  CALCULATIONS
+// ════════════════════════════════════
+function calcLoad(l) {
+  const net = l.gross - l.fuel - l.other;
+  const rpm = l.miles > 0 ? (net / l.miles).toFixed(2) : 0;
+  const margin = l.gross > 0 ? ((net/l.gross)*100).toFixed(1) : 0;
+  const taxSet = (net * 0.25).toFixed(2);
+  const takehome = (net * 0.75).toFixed(2);
+  return {net, rpm, margin, taxSet, takehome};
+}
+
+function getTotals() {
+  if (!loads.length) return {gross:0,net:0,fuel:0,other:0,miles:0,avgRpm:0,taxSet:0};
+  const gross = loads.reduce((a,l)=>a+l.gross,0);
+  const fuel = loads.reduce((a,l)=>a+l.fuel,0);
+  const other = loads.reduce((a,l)=>a+l.other,0);
+  const miles = loads.reduce((a,l)=>a+l.miles,0);
+  const net = gross-fuel-other;
+  const avgRpm = miles>0?(net/miles).toFixed(2):0;
+  const taxSet = (net*0.25).toFixed(2);
+  return {gross,net,fuel,other,miles,avgRpm,taxSet};
+}
+
+function rpmRating(rpm) {
+  if(rpm>=2.0) return 'good';
+  if(rpm>=1.2) return 'warn';
+  return 'bad';
+}
+
+function fmt(n) { return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+
+// ════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════
+function renderAll() {
+  renderStats();
+  renderBarChart();
+  renderDonut();
+  renderRecentTable();
+}
+
+function renderStats() {
+  const t = getTotals();
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Gross</div><div class="stat-value orange">${fmt(t.gross)}</div><div class="stat-change">${loads.length} loads logged</div></div>
+    <div class="stat-card"><div class="stat-label">Net Profit</div><div class="stat-value ${t.net>=0?'green':'red'}">${fmt(t.net)}</div><div class="stat-change">After all expenses</div></div>
+    <div class="stat-card"><div class="stat-label">Avg $/Mile</div><div class="stat-value ${rpmRating(t.avgRpm)}">${t.avgRpm}</div><div class="stat-change">Target: $2.00+</div></div>
+    <div class="stat-card"><div class="stat-label">Total Miles</div><div class="stat-value">${Number(t.miles).toLocaleString()}</div><div class="stat-change">Across all loads</div></div>
+    <div class="stat-card"><div class="stat-label">Fuel Spent</div><div class="stat-value red">${fmt(t.fuel)}</div><div class="stat-change">${t.gross>0?((t.fuel/t.gross)*100).toFixed(1):'0'}% of gross</div></div>
+    <div class="stat-card"><div class="stat-label">Tax Set-Aside</div><div class="stat-value orange">${fmt(t.taxSet)}</div><div class="stat-change">Est. 25% of net</div></div>
+  `;
+}
+
+function renderBarChart() {
+  const chart = document.getElementById('barChart');
+  const recent = loads.slice(-5);
+  if (!recent.length) { chart.innerHTML='<div style="color:var(--chrome-dim);font-size:.85rem;">No loads yet</div>'; return; }
+  const maxVal = Math.max(...recent.map(l=>l.gross));
+  chart.innerHTML = recent.map(l => {
+    const {net} = calcLoad(l);
+    const profH = Math.max(4, (Math.max(0,net)/maxVal)*100);
+    const expH = Math.max(4, ((l.fuel+l.other)/maxVal)*100);
+    return `<div class="bar-wrap">
+      <div style="display:flex;gap:2px;align-items:flex-end;height:100px;">
+        <div class="bar profit" style="height:${profH}%;width:18px;" title="Net: ${fmt(net)}"></div>
+        <div class="bar expense" style="height:${expH}%;width:18px;" title="Expenses: ${fmt(l.fuel+l.other)}"></div>
+      </div>
+      <div class="bar-lbl">${l.origin.split(',')[0]}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDonut() {
+  const t = getTotals();
+  const canvas = document.getElementById('donutCanvas');
+  const ctx = canvas.getContext('2d');
+  const legend = document.getElementById('donutLegend');
+  if (!t.gross) { ctx.clearRect(0,0,110,110); legend.innerHTML='<div style="color:var(--chrome-dim);font-size:.8rem;">No data</div>'; return; }
+  const fuelPct = t.fuel/t.gross;
+  const otherPct = t.other/t.gross;
+  const netPct = Math.max(0, t.net/t.gross);
+  const segments = [
+    {pct:netPct, color:'#22c55e', label:'Net Profit'},
+    {pct:fuelPct, color:'#ef4444', label:'Fuel'},
+    {pct:otherPct, color:'#f59e0b', label:'Other Exp'},
+  ];
+  ctx.clearRect(0,0,110,110);
+  let start = -Math.PI/2;
+  const cx=55,cy=55,r=45,ir=28;
+  segments.forEach(s => {
+    const angle = s.pct * 2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,start+angle);
+    ctx.closePath();
+    ctx.fillStyle=s.color;
+    ctx.fill();
+    start+=angle;
+  });
+  ctx.beginPath();
+  ctx.arc(cx,cy,ir,0,2*Math.PI);
+  ctx.fillStyle='#141414';
+  ctx.fill();
+  legend.innerHTML = segments.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label}</div>`).join('');
+}
+
+function renderRecentTable() {
+  const recent = loads.slice(-5).reverse();
+  document.getElementById('recentCount').textContent = `Showing ${recent.length} of ${loads.length}`;
+  document.getElementById('recentTable').innerHTML = buildTable(recent, false);
+}
+
+function renderLoadsPage() {
+  const all = [...loads].reverse();
+  document.getElementById('allCount').textContent = `${all.length} loads total`;
+  document.getElementById('allLoadsTable').innerHTML = buildTable(all, true);
+}
+
+function buildTable(data, canDelete) {
+  if (!data.length) return `<div class="empty-state"><div class="icon">🚛</div><p>No loads logged yet. Hit "Log a Load" to get started.</p></div>`;
+  return `<table>
+    <thead><tr>
+      <th>Route</th><th>Miles</th><th>Gross</th><th>Expenses</th><th>Net</th><th>$/Mile</th><th>Tax Set-Aside</th>${canDelete?'<th></th>':''}
+    </tr></thead>
+    <tbody>${data.map(l=>{
+      const c=calcLoad(l);
+      return `<tr>
+        <td><strong>${l.origin}</strong><br><span style="color:var(--chrome-dim);font-size:.8rem;">${l.dest}</span></td>
+        <td>${Number(l.miles).toLocaleString()}</td>
+        <td style="color:var(--orange);font-weight:600;">${fmt(l.gross)}</td>
+        <td style="color:var(--red);">${fmt(l.fuel+l.other)}</td>
+        <td><span class="profit-badge ${c.net>=800?'good':c.net>=400?'warn':'bad'}">${fmt(c.net)}</span></td>
+        <td><span class="profit-badge ${rpmRating(c.rpm)}">${c.rpm}/mi</span></td>
+        <td style="color:var(--yellow);">${fmt(c.taxSet)}</td>
+        ${canDelete?`<td><button class="btn-del" onclick="deleteLoad(${l.id})">✕</button></td>`:''}
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ════════════════════════════════════
+//  ADD / DELETE LOAD
+// ════════════════════════════════════
+function addLoad() {
+  const origin=document.getElementById('f_origin').value.trim();
+  const dest=document.getElementById('f_dest').value.trim();
+  const miles=parseFloat(document.getElementById('f_miles').value)||0;
+  const gross=parseFloat(document.getElementById('f_gross').value)||0;
+  const fuel=parseFloat(document.getElementById('f_fuel').value)||0;
+  const other=parseFloat(document.getElementById('f_other').value)||0;
+  const date=document.getElementById('f_date').value||new Date().toISOString().split('T')[0];
+  const commodity=document.getElementById('f_commodity').value.trim()||'General Freight';
+  if(!origin||!dest||!gross){alert('Please enter at least Origin, Destination, and Gross Pay.');return;}
+  const id=Date.now();
+  loads.push({id,origin,dest,miles,gross,fuel,other,date,commodity});
+  // Reset form
+  ['f_origin','f_dest','f_miles','f_gross','f_fuel','f_other','f_commodity'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('addAiPanel').classList.add('ai-hidden');
+  showPage('loads');
+}
+
+function deleteLoad(id) {
+  loads=loads.filter(l=>l.id!==id);
+  renderLoadsPage();
+}
+
+// ════════════════════════════════════
+//  AI CALLS
+// ════════════════════════════════════
+async function analyzeCurrentLoad() {
+  const origin=document.getElementById('f_origin').value.trim();
+  const dest=document.getElementById('f_dest').value.trim();
+  const miles=parseFloat(document.getElementById('f_miles').value)||0;
+  const gross=parseFloat(document.getElementById('f_gross').value)||0;
+  const fuel=parseFloat(document.getElementById('f_fuel').value)||0;
+  const other=parseFloat(document.getElementById('f_other').value)||0;
+  if(!gross){alert('Enter at least Gross Pay to get an analysis.');return;}
+  const net=gross-fuel-other;
+  const rpm=miles>0?(net/miles).toFixed(2):0;
+  const panel=document.getElementById('addAiPanel');
+  const body=document.getElementById('addAiBody');
+  panel.classList.remove('ai-hidden');
+  body.innerHTML=`<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> RigHand is analyzing this load...</div>`;
+  const prompt=`You are RigHand AI, a no-nonsense business advisor for truck owner-operators. Analyze this load and give direct, practical feedback.
+
+Load Details:
+- Route: ${origin||'Not specified'} to ${dest||'Not specified'}
+- Miles: ${miles}
+- Gross Pay: $${gross}
+- Fuel Cost: $${fuel}
+- Other Expenses: $${other}
+- Net Profit: $${net}
+- Revenue Per Mile: $${rpm}
+- Estimated Tax Set-Aside (25%): $${(net*0.25).toFixed(2)}
+- Estimated Take-Home (after tax): $${(net*0.75).toFixed(2)}
+
+Give a punchy 3-4 sentence analysis. Rate this load (Good/Average/Below Average), explain why, mention the $/mile vs industry standard ($2.00+ is good), and give ONE specific recommendation. Speak like a fellow driver who knows business, not like an accountant. Use plain language. Format with a rating line first, then analysis, then a tip.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content?.map(b=>b.text||'').join('') || 'Unable to get analysis right now.';
+    body.innerHTML=`<div class="ai-response">${formatAIText(text)}</div>`;
+  } catch(e) {
+    body.innerHTML=`<div class="ai-response" style="color:var(--red);">Could not connect to AI. Check your connection and try again.</div>`;
+  }
+}
+
+async function askAI() {
+  const q=document.getElementById('aiQuestion').value.trim();
+  if(!q){alert('Type a question first.');return;}
+  const panel=document.getElementById('advisorPanel');
+  const body=document.getElementById('advisorBody');
+  panel.classList.remove('ai-hidden');
+  body.innerHTML=`<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> RigHand is thinking...</div>`;
+  const t=getTotals();
+  const loadsData=loads.map(l=>{const c=calcLoad(l);return `${l.origin}→${l.dest}: ${l.miles}mi, Gross $${l.gross}, Fuel $${l.fuel}, Other $${l.other}, Net $${c.net}, RPM $${c.rpm}`;}).join('\n');
+  const prompt=`You are RigHand AI — a straight-talking business advisor built for truck owner-operators. You have their load data below. Answer their question like a fellow driver who knows the business inside-out. No corporate speak, no fluff. Give real, actionable advice they can use today.
+
+DRIVER'S LOAD DATA:
+${loadsData||'No loads logged yet.'}
+
+SUMMARY STATS:
+- Total Gross: $${t.gross}
+- Total Net Profit: $${t.net}
+- Average $/Mile: $${t.avgRpm}
+- Total Miles: ${t.miles}
+- Estimated Tax Set-Aside Needed: $${t.taxSet}
+- Total Loads: ${loads.length}
+
+DRIVER'S QUESTION: ${q}
+
+Answer in 3-5 sentences. Be specific to their actual numbers when possible. End with one clear action item they should do this week.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content?.map(b=>b.text||'').join('')||'Unable to get a response right now.';
+    body.innerHTML=`<div class="ai-response">${formatAIText(text)}</div>`;
+  } catch(e) {
+    body.innerHTML=`<div class="ai-response" style="color:var(--red);">Could not reach AI. Check your connection.</div>`;
+  }
+}
+
+function formatAIText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/^/,'<p>')
+    .replace(/$/,'</p>')
+    .replace(/(Good|Average|Below Average|Excellent|Strong|Weak):/gi,'<div class="ai-highlight"><strong>$1:</strong>')
+    .replace(/Action Item:|This Week:|Recommendation:/gi,'</div><div class="ai-highlight">💡 <strong>Action Item:</strong>')
+    + '</div>';
+}
+
+function setQ(q) { document.getElementById('aiQuestion').value=q; }
+</script>
+</div>
+
+<script>
+// NAV
+function goToApp() {
+  document.getElementById('landingPage').style.display = 'none';
+  var a = document.getElementById('appPage');
+  a.style.display = 'flex';
+  a.style.flexDirection = 'column';
+  window.scrollTo(0,0);
+}
+
+document.addEventListener('DOMContentLoaded', function() {
+  document.querySelectorAll('a[href="app.html"]').forEach(function(el) {
+    el.removeAttribute('href');
+    el.style.cursor = 'pointer';
+    el.addEventListener('click', function(e) { e.preventDefault(); goToApp(); });
+  });
+});
+
+// LANDING SCRIPTS
+
+  function demoTap(btn) {
+    btn.innerHTML = '<span style="font-size:1.4rem">⏳</span><span class="btn-text">Listening...</span>';
+    btn.style.background = 'radial-gradient(circle at 35% 35%, #cc5500, #993300)';
+    setTimeout(() => {
+      btn.innerHTML = '<span style="font-size:1.4rem">✅</span><span class="btn-text">Logged!</span>';
+      btn.style.background = 'radial-gradient(circle at 35% 35%, #22c55e, #15803d)';
+      btn.style.boxShadow = '0 0 0 8px rgba(34,197,94,0.08), 0 0 40px rgba(34,197,94,0.35), 0 8px 32px rgba(0,0,0,0.6)';
+      const hint = document.querySelector('.btn-hint');
+      hint.textContent = '"Fueled up — $182 — Petro, Amarillo TX" ✓ Categorized for taxes';
+      hint.style.color = '#86efac';
+      setTimeout(() => {
+        btn.innerHTML = '<span class="btn-mic">🎙️</span><span class="btn-text">Tap & Talk</span>';
+        btn.style.background = '';
+        btn.style.boxShadow = '';
+        hint.textContent = 'Tap to see how it works';
+        hint.style.color = '';
+      }, 3500);
+    }, 1800);
+  }
+
+  function joinWaitlist() {
+    const email = document.getElementById('emailInput').value.trim();
+    if (!email || !email.includes('@')) {
+      document.getElementById('emailInput').style.outline = '2px solid #ef4444';
+      setTimeout(() => document.getElementById('emailInput').style.outline = '', 2000);
+      return;
+    }
+    document.getElementById('waitlistForm').style.display = 'none';
+    document.getElementById('successMsg').style.display = 'block';
+  }
+
+
+// APP SCRIPTS
+var currentUser = null;
+var loads = [];
+
+
+// ════════════════════════════════════
+//  STATE
+// ════════════════════════════════════
+
+
+
+// ════════════════════════════════════
+//  AUTH
+// ════════════════════════════════════
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i) => t.classList.toggle('active', (tab==='login'&&i===0)||(tab==='signup'&&i===1)));
+  document.getElementById('loginForm').style.display = tab==='login'?'block':'none';
+  document.getElementById('signupForm').style.display = tab==='signup'?'block':'none';
+  document.getElementById('authErr').style.display='none';
+}
+
+function doLogin() {
+  const email = document.getElementById('loginEmail').value.trim();
+  const pass = document.getElementById('loginPass').value.trim();
+  if (!email || !pass) { showErr('Please enter your email and password.'); return; }
+  const name = email.split('@')[0].replace(/[._]/g,' ').replace(/\b\w/g,c=>c.toUpperCase());
+  loginSuccess(email, name);
+}
+
+function doSignup() {
+  const name = document.getElementById('signupName').value.trim();
+  const email = document.getElementById('signupEmail').value.trim();
+  const pass = document.getElementById('signupPass').value.trim();
+  if (!name||!email||!pass) { showErr('Please fill in all fields.'); return; }
+  loginSuccess(email, name);
+}
+
+function loginSuccess(email, name) {
+  currentUser = {email, name};
+  document.getElementById('userChip').textContent = name;
+  document.getElementById('authScreen').style.display='none';
+  document.getElementById('appScreen').style.display='flex';
+  document.getElementById('appScreen').style.flexDirection='column';
+  // Set default date
+  document.getElementById('f_date').value = new Date().toISOString().split('T')[0];
+  // Load demo data for first-time
+  if (loads.length === 0) loadDemoData();
+  renderAll();
+  showPage('dashboard');
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('appScreen').style.display='none';
+  document.getElementById('authScreen').style.display='flex';
+}
+
+function showErr(msg) {
+  const el = document.getElementById('authErr');
+  el.textContent = msg; el.style.display='block';
+}
+
+// ════════════════════════════════════
+//  DEMO DATA
+// ════════════════════════════════════
+function loadDemoData() {
+  loads = [
+    {id:1,origin:'Dallas, TX',dest:'Houston, TX',miles:240,gross:1800,fuel:310,other:40,date:'2025-06-10',commodity:'General Freight'},
+    {id:2,origin:'Houston, TX',dest:'San Antonio, TX',miles:197,gross:1200,fuel:260,other:30,date:'2025-06-12',commodity:'Dry Van'},
+    {id:3,origin:'Memphis, TN',dest:'Atlanta, GA',miles:382,gross:2400,fuel:520,other:80,date:'2025-06-15',commodity:'Reefer'},
+    {id:4,origin:'Atlanta, GA',dest:'Charlotte, NC',miles:245,gross:1650,fuel:340,other:50,date:'2025-06-18',commodity:'General Freight'},
+    {id:5,origin:'Chicago, IL',dest:'Detroit, MI',miles:280,gross:1950,fuel:390,other:60,date:'2025-06-21',commodity:'Auto Parts'},
+  ];
+}
+
+// ════════════════════════════════════
+//  NAVIGATION
+// ════════════════════════════════════
+function showPage(page) {
+  ['dashboard','loads','add','ai'].forEach(p => {
+    document.getElementById('page-'+p).style.display = p===page?'block':'none';
+    const nav = document.getElementById('nav-'+p);
+    const mnav = document.getElementById('mnav-'+p);
+    if(nav) nav.classList.toggle('active', p===page);
+    if(mnav) mnav.classList.toggle('active', p===page);
+  });
+  if(page==='dashboard') renderAll();
+  if(page==='loads') renderLoadsPage();
+}
+
+// ════════════════════════════════════
+//  CALCULATIONS
+// ════════════════════════════════════
+function calcLoad(l) {
+  const net = l.gross - l.fuel - l.other;
+  const rpm = l.miles > 0 ? (net / l.miles).toFixed(2) : 0;
+  const margin = l.gross > 0 ? ((net/l.gross)*100).toFixed(1) : 0;
+  const taxSet = (net * 0.25).toFixed(2);
+  const takehome = (net * 0.75).toFixed(2);
+  return {net, rpm, margin, taxSet, takehome};
+}
+
+function getTotals() {
+  if (!loads.length) return {gross:0,net:0,fuel:0,other:0,miles:0,avgRpm:0,taxSet:0};
+  const gross = loads.reduce((a,l)=>a+l.gross,0);
+  const fuel = loads.reduce((a,l)=>a+l.fuel,0);
+  const other = loads.reduce((a,l)=>a+l.other,0);
+  const miles = loads.reduce((a,l)=>a+l.miles,0);
+  const net = gross-fuel-other;
+  const avgRpm = miles>0?(net/miles).toFixed(2):0;
+  const taxSet = (net*0.25).toFixed(2);
+  return {gross,net,fuel,other,miles,avgRpm,taxSet};
+}
+
+function rpmRating(rpm) {
+  if(rpm>=2.0) return 'good';
+  if(rpm>=1.2) return 'warn';
+  return 'bad';
+}
+
+function fmt(n) { return '$'+Number(n).toLocaleString('en-US',{minimumFractionDigits:0,maximumFractionDigits:0}); }
+
+// ════════════════════════════════════
+//  RENDER
+// ════════════════════════════════════
+function renderAll() {
+  renderStats();
+  renderBarChart();
+  renderDonut();
+  renderRecentTable();
+}
+
+function renderStats() {
+  const t = getTotals();
+  const grid = document.getElementById('statsGrid');
+  grid.innerHTML = `
+    <div class="stat-card"><div class="stat-label">Total Gross</div><div class="stat-value orange">${fmt(t.gross)}</div><div class="stat-change">${loads.length} loads logged</div></div>
+    <div class="stat-card"><div class="stat-label">Net Profit</div><div class="stat-value ${t.net>=0?'green':'red'}">${fmt(t.net)}</div><div class="stat-change">After all expenses</div></div>
+    <div class="stat-card"><div class="stat-label">Avg $/Mile</div><div class="stat-value ${rpmRating(t.avgRpm)}">${t.avgRpm}</div><div class="stat-change">Target: $2.00+</div></div>
+    <div class="stat-card"><div class="stat-label">Total Miles</div><div class="stat-value">${Number(t.miles).toLocaleString()}</div><div class="stat-change">Across all loads</div></div>
+    <div class="stat-card"><div class="stat-label">Fuel Spent</div><div class="stat-value red">${fmt(t.fuel)}</div><div class="stat-change">${t.gross>0?((t.fuel/t.gross)*100).toFixed(1):'0'}% of gross</div></div>
+    <div class="stat-card"><div class="stat-label">Tax Set-Aside</div><div class="stat-value orange">${fmt(t.taxSet)}</div><div class="stat-change">Est. 25% of net</div></div>
+  `;
+}
+
+function renderBarChart() {
+  const chart = document.getElementById('barChart');
+  const recent = loads.slice(-5);
+  if (!recent.length) { chart.innerHTML='<div style="color:var(--chrome-dim);font-size:.85rem;">No loads yet</div>'; return; }
+  const maxVal = Math.max(...recent.map(l=>l.gross));
+  chart.innerHTML = recent.map(l => {
+    const {net} = calcLoad(l);
+    const profH = Math.max(4, (Math.max(0,net)/maxVal)*100);
+    const expH = Math.max(4, ((l.fuel+l.other)/maxVal)*100);
+    return `<div class="bar-wrap">
+      <div style="display:flex;gap:2px;align-items:flex-end;height:100px;">
+        <div class="bar profit" style="height:${profH}%;width:18px;" title="Net: ${fmt(net)}"></div>
+        <div class="bar expense" style="height:${expH}%;width:18px;" title="Expenses: ${fmt(l.fuel+l.other)}"></div>
+      </div>
+      <div class="bar-lbl">${l.origin.split(',')[0]}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderDonut() {
+  const t = getTotals();
+  const canvas = document.getElementById('donutCanvas');
+  const ctx = canvas.getContext('2d');
+  const legend = document.getElementById('donutLegend');
+  if (!t.gross) { ctx.clearRect(0,0,110,110); legend.innerHTML='<div style="color:var(--chrome-dim);font-size:.8rem;">No data</div>'; return; }
+  const fuelPct = t.fuel/t.gross;
+  const otherPct = t.other/t.gross;
+  const netPct = Math.max(0, t.net/t.gross);
+  const segments = [
+    {pct:netPct, color:'#22c55e', label:'Net Profit'},
+    {pct:fuelPct, color:'#ef4444', label:'Fuel'},
+    {pct:otherPct, color:'#f59e0b', label:'Other Exp'},
+  ];
+  ctx.clearRect(0,0,110,110);
+  let start = -Math.PI/2;
+  const cx=55,cy=55,r=45,ir=28;
+  segments.forEach(s => {
+    const angle = s.pct * 2*Math.PI;
+    ctx.beginPath();
+    ctx.moveTo(cx,cy);
+    ctx.arc(cx,cy,r,start,start+angle);
+    ctx.closePath();
+    ctx.fillStyle=s.color;
+    ctx.fill();
+    start+=angle;
+  });
+  ctx.beginPath();
+  ctx.arc(cx,cy,ir,0,2*Math.PI);
+  ctx.fillStyle='#141414';
+  ctx.fill();
+  legend.innerHTML = segments.map(s=>`<div class="legend-item"><div class="legend-dot" style="background:${s.color}"></div>${s.label}</div>`).join('');
+}
+
+function renderRecentTable() {
+  const recent = loads.slice(-5).reverse();
+  document.getElementById('recentCount').textContent = `Showing ${recent.length} of ${loads.length}`;
+  document.getElementById('recentTable').innerHTML = buildTable(recent, false);
+}
+
+function renderLoadsPage() {
+  const all = [...loads].reverse();
+  document.getElementById('allCount').textContent = `${all.length} loads total`;
+  document.getElementById('allLoadsTable').innerHTML = buildTable(all, true);
+}
+
+function buildTable(data, canDelete) {
+  if (!data.length) return `<div class="empty-state"><div class="icon">🚛</div><p>No loads logged yet. Hit "Log a Load" to get started.</p></div>`;
+  return `<table>
+    <thead><tr>
+      <th>Route</th><th>Miles</th><th>Gross</th><th>Expenses</th><th>Net</th><th>$/Mile</th><th>Tax Set-Aside</th>${canDelete?'<th></th>':''}
+    </tr></thead>
+    <tbody>${data.map(l=>{
+      const c=calcLoad(l);
+      return `<tr>
+        <td><strong>${l.origin}</strong><br><span style="color:var(--chrome-dim);font-size:.8rem;">${l.dest}</span></td>
+        <td>${Number(l.miles).toLocaleString()}</td>
+        <td style="color:var(--orange);font-weight:600;">${fmt(l.gross)}</td>
+        <td style="color:var(--red);">${fmt(l.fuel+l.other)}</td>
+        <td><span class="profit-badge ${c.net>=800?'good':c.net>=400?'warn':'bad'}">${fmt(c.net)}</span></td>
+        <td><span class="profit-badge ${rpmRating(c.rpm)}">${c.rpm}/mi</span></td>
+        <td style="color:var(--yellow);">${fmt(c.taxSet)}</td>
+        ${canDelete?`<td><button class="btn-del" onclick="deleteLoad(${l.id})">✕</button></td>`:''}
+      </tr>`;
+    }).join('')}</tbody>
+  </table>`;
+}
+
+// ════════════════════════════════════
+//  ADD / DELETE LOAD
+// ════════════════════════════════════
+function addLoad() {
+  const origin=document.getElementById('f_origin').value.trim();
+  const dest=document.getElementById('f_dest').value.trim();
+  const miles=parseFloat(document.getElementById('f_miles').value)||0;
+  const gross=parseFloat(document.getElementById('f_gross').value)||0;
+  const fuel=parseFloat(document.getElementById('f_fuel').value)||0;
+  const other=parseFloat(document.getElementById('f_other').value)||0;
+  const date=document.getElementById('f_date').value||new Date().toISOString().split('T')[0];
+  const commodity=document.getElementById('f_commodity').value.trim()||'General Freight';
+  if(!origin||!dest||!gross){alert('Please enter at least Origin, Destination, and Gross Pay.');return;}
+  const id=Date.now();
+  loads.push({id,origin,dest,miles,gross,fuel,other,date,commodity});
+  // Reset form
+  ['f_origin','f_dest','f_miles','f_gross','f_fuel','f_other','f_commodity'].forEach(id=>document.getElementById(id).value='');
+  document.getElementById('f_date').value=new Date().toISOString().split('T')[0];
+  document.getElementById('addAiPanel').classList.add('ai-hidden');
+  showPage('loads');
+}
+
+function deleteLoad(id) {
+  loads=loads.filter(l=>l.id!==id);
+  renderLoadsPage();
+}
+
+// ════════════════════════════════════
+//  AI CALLS
+// ════════════════════════════════════
+async function analyzeCurrentLoad() {
+  const origin=document.getElementById('f_origin').value.trim();
+  const dest=document.getElementById('f_dest').value.trim();
+  const miles=parseFloat(document.getElementById('f_miles').value)||0;
+  const gross=parseFloat(document.getElementById('f_gross').value)||0;
+  const fuel=parseFloat(document.getElementById('f_fuel').value)||0;
+  const other=parseFloat(document.getElementById('f_other').value)||0;
+  if(!gross){alert('Enter at least Gross Pay to get an analysis.');return;}
+  const net=gross-fuel-other;
+  const rpm=miles>0?(net/miles).toFixed(2):0;
+  const panel=document.getElementById('addAiPanel');
+  const body=document.getElementById('addAiBody');
+  panel.classList.remove('ai-hidden');
+  body.innerHTML=`<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> RigHand is analyzing this load...</div>`;
+  const prompt=`You are RigHand AI, a no-nonsense business advisor for truck owner-operators. Analyze this load and give direct, practical feedback.
+
+Load Details:
+- Route: ${origin||'Not specified'} to ${dest||'Not specified'}
+- Miles: ${miles}
+- Gross Pay: $${gross}
+- Fuel Cost: $${fuel}
+- Other Expenses: $${other}
+- Net Profit: $${net}
+- Revenue Per Mile: $${rpm}
+- Estimated Tax Set-Aside (25%): $${(net*0.25).toFixed(2)}
+- Estimated Take-Home (after tax): $${(net*0.75).toFixed(2)}
+
+Give a punchy 3-4 sentence analysis. Rate this load (Good/Average/Below Average), explain why, mention the $/mile vs industry standard ($2.00+ is good), and give ONE specific recommendation. Speak like a fellow driver who knows business, not like an accountant. Use plain language. Format with a rating line first, then analysis, then a tip.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content?.map(b=>b.text||'').join('') || 'Unable to get analysis right now.';
+    body.innerHTML=`<div class="ai-response">${formatAIText(text)}</div>`;
+  } catch(e) {
+    body.innerHTML=`<div class="ai-response" style="color:var(--red);">Could not connect to AI. Check your connection and try again.</div>`;
+  }
+}
+
+async function askAI() {
+  const q=document.getElementById('aiQuestion').value.trim();
+  if(!q){alert('Type a question first.');return;}
+  const panel=document.getElementById('advisorPanel');
+  const body=document.getElementById('advisorBody');
+  panel.classList.remove('ai-hidden');
+  body.innerHTML=`<div class="ai-thinking"><div class="dot-pulse"><span></span><span></span><span></span></div> RigHand is thinking...</div>`;
+  const t=getTotals();
+  const loadsData=loads.map(l=>{const c=calcLoad(l);return `${l.origin}→${l.dest}: ${l.miles}mi, Gross $${l.gross}, Fuel $${l.fuel}, Other $${l.other}, Net $${c.net}, RPM $${c.rpm}`;}).join('\n');
+  const prompt=`You are RigHand AI — a straight-talking business advisor built for truck owner-operators. You have their load data below. Answer their question like a fellow driver who knows the business inside-out. No corporate speak, no fluff. Give real, actionable advice they can use today.
+
+DRIVER'S LOAD DATA:
+${loadsData||'No loads logged yet.'}
+
+SUMMARY STATS:
+- Total Gross: $${t.gross}
+- Total Net Profit: $${t.net}
+- Average $/Mile: $${t.avgRpm}
+- Total Miles: ${t.miles}
+- Estimated Tax Set-Aside Needed: $${t.taxSet}
+- Total Loads: ${loads.length}
+
+DRIVER'S QUESTION: ${q}
+
+Answer in 3-5 sentences. Be specific to their actual numbers when possible. End with one clear action item they should do this week.`;
+
+  try {
+    const res=await fetch('https://api.anthropic.com/v1/messages',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1000,messages:[{role:'user',content:prompt}]})});
+    const data=await res.json();
+    const text=data.content?.map(b=>b.text||'').join('')||'Unable to get a response right now.';
+    body.innerHTML=`<div class="ai-response">${formatAIText(text)}</div>`;
+  } catch(e) {
+    body.innerHTML=`<div class="ai-response" style="color:var(--red);">Could not reach AI. Check your connection.</div>`;
+  }
+}
+
+function formatAIText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\n\n/g,'</p><p>')
+    .replace(/^/,'<p>')
+    .replace(/$/,'</p>')
+    .replace(/(Good|Average|Below Average|Excellent|Strong|Weak):/gi,'<div class="ai-highlight"><strong>$1:</strong>')
+    .replace(/Action Item:|This Week:|Recommendation:/gi,'</div><div class="ai-highlight">💡 <strong>Action Item:</strong>')
+    + '</div>';
+}
+
+function setQ(q) { document.getElementById('aiQuestion').value=q; }
+
+</script>
+</body>
+</html>
